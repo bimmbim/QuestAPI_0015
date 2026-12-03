@@ -109,7 +109,7 @@ fun HomeBody(
                 if (statusUiSiswa.siswa.isNotEmpty()) {
                     DaftarSiswa(
                         itemSiswa = statusUiSiswa.siswa,
-                        onSiswaClick = onSiswaClick,
+                        onSiswaClick = { onSiswaClick(it.id) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

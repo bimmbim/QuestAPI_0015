@@ -31,8 +31,7 @@ fun HostNavigasi(
         composable(DestinasiHome.route) {
             HomeScreen(
                 navigateToItemEntry = { navController.navigate(DestinasiEntry.route) },
-                navigateToDetail = { id -> navController.navigate("${DestinasiDetail.route}/$id") },
-                navigateToEdit = { id -> navController.navigate("edit_entry/$id") }
+                navigateToItemUpdate = { id -> navController.navigate("${DestinasiDetail.route}/$id") }
             )
         }
         composable(DestinasiEntry.route){
