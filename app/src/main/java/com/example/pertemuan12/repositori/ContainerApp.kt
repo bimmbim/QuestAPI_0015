@@ -13,18 +13,19 @@ interface ContainerApp {
     val repositoryDataSiswa : RepositoryDataSiswa
 }
 
-class DefaultContainerApp : ContainerApp {
-    private val baseUrl = "http://10.0.2.2/umyTI/"
+class DefaultContainerApp : ContainerApp{
+    // Port 8080 diteruskan ke Apache Laragon lewat `adb reverse tcp:8080 tcp:80`.
+    private val baseurl = "http://127.0.0.1:8080/umyTI/"
 
-    // val logging = HttpLoggingInterceptor().apply {
-    //     level = HttpLoggingInterceptor.Level.BODY
-    // }
-    // val klien = OkHttpClient.Builder()
-    //     .addInterceptor(logging)
-    //     .build()
+//    val logging = HttpLoggingInterceptor().apply {
+//        level = HttpLoggingInterceptor.Level.BODY
+//    }
+//    val klien = OkHttpClient.Builder()
+//        .addInterceptor(logging)
+//        .build()
 
     private val retrofit: Retrofit = Retrofit.Builder()
-        .baseUrl(baseUrl)
+        .baseUrl(baseurl)
         .addConverterFactory(
             Json {
                 ignoreUnknownKeys = true
@@ -32,7 +33,7 @@ class DefaultContainerApp : ContainerApp {
                 isLenient = true
             }.asConverterFactory("application/json".toMediaType())
         )
-        // .client(klien)
+//        .client(klien)
         .build()
 
     private val retrofitService : ServiceApiSiswa by lazy {
@@ -40,11 +41,10 @@ class DefaultContainerApp : ContainerApp {
     }
 
     override val repositoryDataSiswa: RepositoryDataSiswa by lazy {
-        JaringanRepositoryDataSiswa(retrofitService)
-    }
+        JaringanRepositoryDataSiswa(retrofitService) }
 }
 
-class AplikasiSiswa : Application() {
+class AplikasiDataSiswa : Application() {
     lateinit var container : ContainerApp
     override fun onCreate() {
         super.onCreate()
