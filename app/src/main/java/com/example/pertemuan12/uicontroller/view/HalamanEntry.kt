@@ -1,4 +1,4 @@
-package com.example.pertemuan12.uicontroller.view
+package com.example.pertemuan12.view
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,10 +26,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pertemuan12.R
 import com.example.pertemuan12.uicontroller.route.DestinasiEntry
-import com.example.pertemuan12.uicontroller.viewmodel.DetailsSiswa
-import com.example.pertemuan12.uicontroller.viewmodel.EntryViewModel
-import com.example.pertemuan12.uicontroller.viewmodel.PenyediaViewModel
-import com.example.pertemuan12.uicontroller.viewmodel.UIStateSiswa
+import com.example.pertemuan12.uicontroller.route.DestinasiEdit
+import com.example.pertemuan12.viewmodel.DetailSiswa
+import com.example.pertemuan12.viewmodel.EntryViewModel
+import com.example.pertemuan12.viewmodel.PenyediaViewModel
+import com.example.pertemuan12.viewmodel.UIStateSiswa
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,29 +38,36 @@ import kotlinx.coroutines.launch
 fun EntrySiswaScreen(
     navigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: EntryViewModel = viewModel(factory = PenyediaViewModel.Factory)
+    viewModel: EntryViewModel = viewModel (factory = PenyediaViewModel .Factory),
+    siswaId: Int? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(
+    androidx.compose.runtime.LaunchedEffect(siswaId) {
+        siswaId?.let(viewModel::loadSiswa)
+    }
+    Scaffold (
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SiswaTopAppBar(
-                title = stringResource(DestinasiEntry.titleRes),
+                title = stringResource(if (siswaId == null) DestinasiEntry.titleRes else DestinasiEdit.titleRes),
                 canNavigateBack = true,
                 navigateUp = navigateBack,
                 scrollBehavior = scrollBehavior
             )
         }) { innerPadding ->
+
         EntrySiswaBody(
             uiStateSiswa = viewModel.uiStateSiswa,
             onSiswaValueChange = viewModel::updateUiState,
             onSaveClick = {
                 coroutineScope.launch {
-                    viewModel.addSiswa()
-                    navigateBack()
+                    if (siswaId == null) viewModel.addSiswa() else viewModel.updateSiswa()
+                    if (viewModel.pesanError == null) navigateBack()
                 }
             },
+            pesanError = viewModel.pesanError,
+            submitLabel = stringResource(if (siswaId == null) R.string.btn_submit else R.string.update),
             modifier = Modifier
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
@@ -71,64 +79,65 @@ fun EntrySiswaScreen(
 @Composable
 fun EntrySiswaBody(
     uiStateSiswa: UIStateSiswa,
-    onSiswaValueChange: (DetailsSiswa) -> Unit,
+    onSiswaValueChange: (DetailSiswa) -> Unit,
     onSaveClick: () -> Unit,
+    submitLabel: String,
+    pesanError: String? = null,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(
-            dimensionResource(id = R.dimen.padding_large)
-        ),
-        modifier = modifier.padding(dimensionResource(id = R.dimen.padding_medium))
+    Column (
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_large)),
+        modifier = modifier.padding(dimensionResource(R.dimen.padding_medium))
     ) {
         FormTambahSiswa(
-            detailsSiswa = uiStateSiswa.detailsSiswa,
+            detailSiswa = uiStateSiswa.detailSiswa,
             onValueChange = onSiswaValueChange,
             modifier = Modifier.fillMaxWidth()
         )
-        Button(
+        if (pesanError != null) {
+            Text(text = pesanError, color = MaterialTheme.colorScheme.error)
+        }
+        Button (
             onClick = onSaveClick,
             enabled = uiStateSiswa.isEntryValid,
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.btn_submit))
+            Text(submitLabel)
         }
     }
 }
 
 @Composable
 fun FormTambahSiswa(
-    detailsSiswa: DetailsSiswa,
+    detailSiswa: DetailSiswa,
     modifier: Modifier = Modifier,
-    onValueChange: (DetailsSiswa) -> Unit = {},
+    onValueChange: (DetailSiswa) -> Unit = {},
     enabled: Boolean = true
-) {
+){
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(
-            dimensionResource(id = R.dimen.padding_medium)
-        )
-    ) {
+        verticalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.padding_medium))
+    ){
         OutlinedTextField(
-            value = detailsSiswa.nama,
-            onValueChange = { onValueChange(detailsSiswa.copy(nama = it)) },
+            value = detailSiswa.nama,
+            onValueChange = {onValueChange(detailSiswa.copy(nama=it)) },
             label = { Text(stringResource(R.string.nama)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true
         )
         OutlinedTextField(
-            value = detailsSiswa.alamat,
-            onValueChange = { onValueChange(detailsSiswa.copy(alamat = it)) },
+            value = detailSiswa.alamat,
+            onValueChange = {onValueChange(detailSiswa.copy(alamat=it))},
             label = { Text(stringResource(R.string.alamat)) },
             modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             singleLine = true
         )
         OutlinedTextField(
-            value = detailsSiswa.telpon,
-            onValueChange = { onValueChange(detailsSiswa.copy(telpon = it)) },
+            value = detailSiswa.telpon,
+            onValueChange = {onValueChange(detailSiswa.copy(telpon = it))},
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             label = { Text(text = stringResource(R.string.telpon)) },
             modifier = Modifier.fillMaxWidth(),
@@ -139,15 +148,11 @@ fun FormTambahSiswa(
         if (enabled) {
             Text(
                 text = stringResource(R.string.required_field),
-                modifier = Modifier.padding(
-                    start = dimensionResource(id = R.dimen.padding_medium)
-                )
+                modifier = Modifier.padding(start = dimensionResource(id = R.dimen.padding_medium))
             )
         }
         HorizontalDivider(
-            modifier = Modifier.padding(
-                bottom = dimensionResource(id = R.dimen.padding_medium)
-            ),
+            modifier = Modifier.padding(bottom = dimensionResource(R.dimen.padding_medium)),
             thickness = dimensionResource(R.dimen.padding_small),
             color = DividerDefaults.color
         )
