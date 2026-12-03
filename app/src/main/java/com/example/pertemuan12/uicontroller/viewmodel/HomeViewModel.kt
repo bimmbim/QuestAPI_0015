@@ -1,4 +1,4 @@
-package com.example.pertemuan12.uicontroller.viewmodel
+package com.example.pertemuan12.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,27 +16,30 @@ sealed interface StatusUiSiswa {
     object Error : StatusUiSiswa
     object Loading : StatusUiSiswa
 }
-
-class HomeViewModel(private val repositoryDataSiswa: RepositoryDataSiswa) : ViewModel() {
+class HomeViewModel(private val repositoryDataSiswa: RepositoryDataSiswa): ViewModel() {
     var listSiswa: StatusUiSiswa by mutableStateOf(StatusUiSiswa.Loading)
         private set
 
-    init {
+    init{
         loadSiswa()
     }
 
-    fun loadSiswa() {
+    fun loadSiswa(){
         viewModelScope.launch {
             listSiswa = StatusUiSiswa.Loading
             listSiswa = try {
                 StatusUiSiswa.Success(repositoryDataSiswa.getDataSiswa())
             } catch (e: IOException) {
+                println("Gagal memuat data siswa: ${e.message}")
                 StatusUiSiswa.Error
             } catch (e: HttpException) {
+                println("Server mengembalikan error: ${e.code()}")
                 StatusUiSiswa.Error
             } catch (e: Exception) {
+                println("Gagal memuat data siswa: ${e.message}")
                 StatusUiSiswa.Error
             }
         }
     }
+
 }
